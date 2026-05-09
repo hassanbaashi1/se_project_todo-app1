@@ -1,53 +1,31 @@
 import { v4 as uuidv4 } from "https://jspm.dev/uuid";
 import { initialTodos, validationConfig } from "../utils/constants.js";
+
 import Todo from "../components/Todo.js";
 import FormValidator from "../components/FormValidator.js";
 import Section from "../components/Section.js";
 import PopupWithForm from "../components/PopupWithForm.js";
 import TodoCounter from "../components/TodoCounter.js";
 
+/* -------------------- DOM -------------------- */
 const addTodoButton = document.querySelector(".button_action_add");
-const addTodoPopupEl = document.querySelector("#add-todo-popup");
 const addTodoForm = document.forms["add-todo-form"];
-const addTodoCloseBtn = addTodoPopupEl.querySelector(".popup__close");
-const todosList = document.querySelector(".todos__list");
 
+/* -------------------- COUNTER -------------------- */
 const todoCounter = new TodoCounter(initialTodos, ".counter__text");
-const addTodoPopup = new PopupWithForm({
-  popupSelector: "#add-todo-popup",
-  handleFormSubmit: (inputValues) => {
-    const date = new Date(inputValues.date);
-    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-    const id = uuidv4();
-    const values = {
-      name: inputValues.name,
-      date,
-      id,
-    };
-    newTodoValidator.resetValidation();
-    renderTodo(values);
-    todoCounter.updateTotal(true);
-    addTodoPopup.close();
-  },
-});
 
-addTodoPopup.setEventListeners();
-
-function handleCheck(completed) {
-  todoCounter.updateCompleted(completed);
-}
-
+/* -------------------- RENDER HELPERS -------------------- */
 const generateTodo = (data) => {
   const todo = new Todo(data, "#todo-template", todoCounter);
-  const todoElement = todo.getView();
-  return todoElement;
+  return todo.getView();
 };
 
 const renderTodo = (item) => {
-  const todo = generateTodo(item);
-  todoSection.addItem(todo);
+  const todoElement = generateTodo(item);
+  todoSection.addItem(todoElement);
 };
 
+/* -------------------- SECTION -------------------- */
 const todoSection = new Section({
   items: initialTodos,
   renderer: (item) => {
@@ -58,9 +36,35 @@ const todoSection = new Section({
 
 todoSection.renderItems();
 
+/* -------------------- POPUP -------------------- */
+const addTodoPopup = new PopupWithForm({
+  popupSelector: "#add-todo-popup",
+  handleFormSubmit: (inputValues) => {
+    const date = new Date(inputValues.date);
+    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+
+    const todoData = {
+      id: uuidv4(),
+      name: inputValues.name,
+      date,
+      completed: false,
+    };
+
+    renderTodo(todoData);
+    todoCounter.updateTotal(true);
+
+    newTodoValidator.resetValidation();
+    addTodoPopup.close();
+  },
+});
+
+addTodoPopup.setEventListeners();
+
+/* -------------------- EVENTS -------------------- */
 addTodoButton.addEventListener("click", () => {
   addTodoPopup.open();
 });
 
+/* -------------------- VALIDATION -------------------- */
 const newTodoValidator = new FormValidator(validationConfig, addTodoForm);
 newTodoValidator.enableValidation();

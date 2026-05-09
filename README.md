@@ -28,4 +28,4 @@ A simple to-do list application that helps users manage their tasks efficiently.
 
 This project is deployed on GitHub Pages:
 
-- [git@github.com:hassanbaashi1/se_project_todo-app.git](https://hassanbaashi1.github.io/se_project_todo-app1/)
+- [https://hassanbaashi1.github.io/se_project_todo-app1/)
