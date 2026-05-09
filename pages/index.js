@@ -1,67 +1,66 @@
+import { v4 as uuidv4 } from "https://jspm.dev/uuid";
 import { initialTodos, validationConfig } from "../utils/constants.js";
 import Todo from "../components/Todo.js";
 import FormValidator from "../components/FormValidator.js";
+import Section from "../components/Section.js";
+import PopupWithForm from "../components/PopupWithForm.js";
+import TodoCounter from "../components/TodoCounter.js";
 
-// DOM elements
 const addTodoButton = document.querySelector(".button_action_add");
-const addTodoPopup = document.querySelector("#add-todo-popup");
-const addTodoForm = addTodoPopup.querySelector(".popup__form");
-const addTodoCloseBtn = addTodoPopup.querySelector(".popup__close");
+const addTodoPopupEl = document.querySelector("#add-todo-popup");
+const addTodoForm = document.forms["add-todo-form"];
+const addTodoCloseBtn = addTodoPopupEl.querySelector(".popup__close");
 const todosList = document.querySelector(".todos__list");
 
-// Modal helpers
-const openModal = (modal) => {
-  modal.classList.add("popup_visible");
-};
+const todoCounter = new TodoCounter(initialTodos, ".counter__text");
+const addTodoPopup = new PopupWithForm({
+  popupSelector: "#add-todo-popup",
+  handleFormSubmit: (inputValues) => {
+    const date = new Date(inputValues.date);
+    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+    const id = uuidv4();
+    const values = {
+      name: inputValues.name,
+      date,
+      id,
+    };
+    newTodoValidator.resetValidation();
+    renderTodo(values);
+    todoCounter.updateTotal(true);
+    addTodoPopup.close();
+  },
+});
 
-const closeModal = (modal) => {
-  modal.classList.remove("popup_visible");
-};
+addTodoPopup.setEventListeners();
 
-// Create todo element via Todo class
+function handleCheck(completed) {
+  todoCounter.updateCompleted(completed);
+}
+
 const generateTodo = (data) => {
-  const todo = new Todo(data, "#todo-template");
-  return todo.getView();
+  const todo = new Todo(data, "#todo-template", todoCounter);
+  const todoElement = todo.getView();
+  return todoElement;
 };
 
-// Render todo (no duplicate code)
 const renderTodo = (item) => {
-  const todoElement = generateTodo(item);
-  todosList.append(todoElement);
+  const todo = generateTodo(item);
+  todoSection.addItem(todo);
 };
 
-// Open / close popup
+const todoSection = new Section({
+  items: initialTodos,
+  renderer: (item) => {
+    renderTodo(item);
+  },
+  containerSelector: ".todos__list",
+});
+
+todoSection.renderItems();
+
 addTodoButton.addEventListener("click", () => {
-  openModal(addTodoPopup);
+  addTodoPopup.open();
 });
 
-addTodoCloseBtn.addEventListener("click", () => {
-  closeModal(addTodoPopup);
-});
-
-// Form validation
-const addTodoValidator = new FormValidator(validationConfig, addTodoForm);
-addTodoValidator.enableValidation();
-
-// Handle form submit
-addTodoForm.addEventListener("submit", (evt) => {
-  evt.preventDefault();
-
-  const name = evt.target.name.value;
-  const dateInput = evt.target.date.value;
-
-  // Normalize date to avoid timezone shift
-  const date = new Date(dateInput);
-  date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-
-  const values = { name, date };
-
-  renderTodo(values);
-  addTodoValidator.resetValidation();
-  closeModal(addTodoPopup);
-});
-
-// Initial todos render
-initialTodos.forEach((item) => {
-  renderTodo(item);
-});
+const newTodoValidator = new FormValidator(validationConfig, addTodoForm);
+newTodoValidator.enableValidation();
